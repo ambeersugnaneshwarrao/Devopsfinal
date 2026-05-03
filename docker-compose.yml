@@ -1,0 +1,50 @@
+version: '3.8'
+
+services:
+  mongo:
+    image: mongo:6
+    ports:
+      - "27021:27017"
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - spam-network
+
+  ml-service:
+    build:
+      context: ./ml-service
+    ports:
+      - "8001:8000"
+    networks:
+      - spam-network
+
+  server:
+    build:
+      context: ./server
+    ports:
+      - "5004:5000"
+    environment:
+      - MONGO_URI=mongodb://mongo:27017/spam-detector
+      - ML_SERVICE_URL=http://ml-service:8000
+    depends_on:
+      - mongo
+      - ml-service
+    networks:
+      - spam-network
+
+  client:
+    build:
+      context: ./client
+    ports:
+      - "3004:80"
+    depends_on:
+      - server
+    networks:
+      - spam-network
+
+networks:
+  spam-network:
+    driver: bridge
+
+volumes:
+  mongo_data:
